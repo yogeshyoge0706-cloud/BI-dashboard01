@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BI Data Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --panel-color: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --sidebar-bg: #1e293b;
+            --sidebar-text: #ffffff;
+            --sidebar-card: #334155;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f97316;
+            --border: #e2e8f0;
+            --transition: all 0.25s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --panel-color: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --sidebar-bg: #0f172a;
+            --sidebar-card: #1e293b;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            transition: var(--transition);
+        }
+
+        /* Layout Structure */
+        .wrapper {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styling */
+        sidebar {
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border-right: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        sidebar h2 {
+            font-size: 1.1rem;
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--primary);
+        }
+
+        .sidebar-section {
+            background: var(--sidebar-card);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar-section strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* Custom File Input Styling */
+        .file-label {
+            display: block;
+            background: var(--primary);
+            color: white;
+            padding: 8px 12px;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-top: 10px;
+            transition: var(--transition);
+        }
+        .file-label:hover { opacity: 0.9; }
+        .sidebar-section input[type="file"] { display: none; }
+
+        /* Main Workspace */
+        main {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* KPI Cards Grid */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .kpi-card {
+            background: var(--panel-color);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .kpi-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        /* Dashboard Visualization Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+
+        .chart-card, .table-card {
+            background: var(--panel-color);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .chart-card h3, .table-card h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Data Table Styling */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: rgba(0,0,0,0.02);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        [data-theme="dark"] th {
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        /* UI Controls Buttons */
+        button.btn {
+            background-color: var(--panel-color);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        button.btn:hover {
+            background-color: rgba(0,0,0,0.02);
+        }
+
+        button.btn-primary {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+        }
+        button.btn-primary:hover { opacity: 0.9; }
+
+        button.btn-danger {
+            background-color: transparent;
+            color: #ef4444;
+            border: 1px solid #fca5a5;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button.btn-danger:hover {
+            background-color: #fef2f2;
+        }
+        [data-theme="dark"] button.btn-danger:hover { background-color: #451a1a; }
+
+        @media (max-width: 900px) {
+            .wrapper { grid-template-columns: 1fr; }
+            sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <sidebar>
+            <div>
+                <h2>BI Engine v1.1</h2>
+                <p style="color: #94a3b8; font-size: 0.8rem; margin: 0;">Enterprise Analytics Engine</p>
+            </div>
+
+            <div class="sidebar-section">
+                <strong>Data Import Layer</strong>
+                <p style="margin: 5px 0; color: #94a3b8; font-size: 0.8rem;">Simulate JSON array inputs:</p>
+                <label for="dataIngestor" class="file-label">Choose JSON File</label>
+                <input type="file" id="dataIngestor" accept=".json">
+                <button class="btn btn-danger" onclick="resetToDefaultData()">Reset to Default</button>
+            </div>
+
+            <div class="sidebar-section">
+                <strong>Preferences</strong>
+                <button class="btn" style="width: 100%; justify-content: center; margin-top: 5px;" onclick="toggleInterfaceTheme()">
+                    🌓 Toggle UI Mode
+                </button>
+            </div>
+        </sidebar>
+
+        <main>
+            <div class="header">
+                <div>
+                    <h1 style="margin: 0; font-weight: 700; letter-spacing: -0.5px;">Operational KPI Workspace</h1>
+                    <p style="margin: 5px 0 0 0; color: var(--text-muted);">Real-time enterprise metrics monitor.</p>
+                </div>
+                <div class="actions-group">
+                    <button class="btn btn-primary" onclick="window.print()">Export Workspace PDF</button>
+                </div>
+            </div>
+
+            <div class="kpi-container">
+                <div class="kpi-card" style="border-left: 4px solid var(--primary);">
+                    <h3>Gross Revenue Cumulative</h3>
+                    <div class="value" id="kpi-revenue">$0.00</div>
+                </div>
+                <div class="kpi-card" style="border-left: 4px solid var(--success);">
+                    <h3>Average Order Value</h3>
+                    <div class="value" id="kpi-aov">$0.00</div>
+                </div>
+                <div class="kpi-card" style="border-left: 4px solid var(--warning);">
+                    <h3>Transaction Traffic</h3>
+                    <div class="value" id="kpi-transactions">0</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="chart-card">
+                    <h3>Revenue Breakdown Matrix</h3>
+                    <div style="position: relative; height:300px; width:100%">
+                        <canvas id="barChartMetric"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Performance Timeline Progression</h3>
+                    <div style="position: relative; height:300px; width:100%">
+                        <canvas id="lineChartMetric"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Feature: Active Data Ledger Preview -->
+            <div class="table-card">
+                <h3>Active Ledger Data Stream</h3>
+                <div class="table-responsive">
+                    <table id="dataTablePreview">
+                        <thead>
+                            <tr>
+                                <th>Timeline Period</th>
+                                <th>Transaction Inbound</th>
+                                <th>Financial Base Revenue ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dynamically generated loops -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Default pipeline fallback system data model configuration
+        const defaultDataset = [
+            { period: "Q1", transactions: 120, baselineRevenue: 15000 },
+            { period: "Q2", transactions: 210, baselineRevenue: 28000 },
+            { period: "Q3", transactions: 180, baselineRevenue: 22000 },
+            { period: "Q4", transactions: 310, baselineRevenue: 45000 }
+        ];
+
+        let activeDataset = JSON.parse(localStorage.getItem('bi_dataset')) || defaultDataset;
+        let barChartInstance, lineChartInstance;
+
+        // Initialize Theme Preference Tracker
+        if(localStorage.getItem('bi_theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        function toggleInterfaceTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const targetTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', targetTheme);
+            localStorage.setItem('bi_theme', targetTheme);
+            // Re-render layout graphs to sync contextual palette matching structures
+            renderDashboardCalculations(activeDataset);
+        }
+
+        function resetToDefaultData() {
+            if(confirm("Are you sure you want to revert back to original factory data arrays?")) {
+                localStorage.removeItem('bi_dataset');
+                activeDataset = [...defaultDataset];
+                renderDashboardCalculations(activeDataset);
+            }
+        }
+
+        // Core Engine: UI Data Stream Compute
+        function renderDashboardCalculations(dataset) {
+            // Compute KPI Metrics
+            const totalRevenue = dataset.reduce((sum, row) => sum + row.baselineRevenue, 0);
+            const totalTransactions = dataset.reduce((sum, row) => sum + row.transactions, 0);
+            const averageOrderValue = totalTransactions > 0 ? (totalRevenue / totalTransactions) : 0;
+
+            document.getElementById('kpi-revenue').innerText = `$${totalRevenue.toLocaleString()}`;
+            document.getElementById('kpi-transactions').innerText = totalTransactions.toLocaleString();
+            document.getElementById('kpi-aov').innerText = `$${averageOrderValue.toFixed(2)}`;
+
+            // Populate the new HTML data table feature
+            const tableBody = document.getElementById('dataTablePreview').getElementsByTagName('tbody')[0];
+            tableBody.innerHTML = '';
+            dataset.forEach(row => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${row.period}</strong></td>
+                    <td>${row.transactions.toLocaleString()}</td>
+                    <td>$${row.baselineRevenue.toLocaleString()}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Extract configuration matrices for graphing instances
+            const labels = dataset.map(row => row.period);
+            const revenueArray = dataset.map(row => row.baselineRevenue);
+            const transactionArray = dataset.map(row => row.transactions);
+
+            // Chart styles mapped matching active color scheme architectures
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const gridColor = isDark ? '#334155' : '#e2e8f0';
+            const textMenuColor = isDark ? '#94a3b8' : '#64748b';
+
+            // Destroy previous chart contexts before updating to avoid data ghosting
+            if(barChartInstance) barChartInstance.destroy();
+            if(lineChartInstance) lineChartInstance.destroy();
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: gridColor }, ticks: { color: textMenuColor } },
+                    y: { grid: { color: gridColor }, ticks: { color: textMenuColor } }
+                },
+                plugins: {
+                    legend: { labels: { color: isDark ? '#f8fafc' : '#0f172a' } }
+                }
+            };
+
+            // Render Bar Chart Matrix
+            const ctxBar = document.getElementById('barChartMetric').getContext('2d');
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Gross Volumetric Revenue ($)',
+                        data: revenueArray,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 6
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Render Line Chart Progression
+            const ctxLine = document.getElementById('lineChartMetric').getContext('2d');
+            lineChartInstance = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Traffic Conversion Path',
+                        data: transactionArray,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        // Feature Ingestion Handle: Multi-Source JSON upload engine
+        document.getElementById('dataIngestor').addEventListener('change', function(e) {
+            if(!e.target.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const parsedData = JSON.parse(event.target.result);
+                    if (Array.isArray(parsedData)) {
+                        activeDataset = parsedData;
+                        localStorage.setItem('bi_dataset', JSON.stringify(parsedData));
+                        renderDashboardCalculations(activeDataset);
+                        alert("Multi-source dynamic ingestion completed successfully.");
+                    } else {
+                        alert("Schema error: Imported payload root must present a structural array.");
+                    }
+                } catch (err) {
+                    alert("Parsing engine error: Invalid structural payload JSON input data source.");
+                }
+            };
+            reader.readAsText(e.target.files[0]);
+        });
+
+        // Initialize view system load execution logic
+        window.onload = () => renderDashboardCalculations(activeDataset);
+    </script>
+</body>
+</html>
